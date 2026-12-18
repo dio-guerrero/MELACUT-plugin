@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ranuras - MelaCut</title>
+  <style>
+    :root {
+      --surface: #FFFFFF;
+      --surface-hover: #F8FAFC;
+      --border: #CBD5E1;
+      --border-subtle: #E2E8F0;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-tertiary: #94A3B8;
+      --accent: #0F5B8A;
+      --accent-hover: #0B466B;
+      --accent-soft: #E6F3FA;
+      --accent-border: #B0E1FF;
+      --blue-canto: #2563EB;
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      background-color: var(--surface);
+      color: var(--text-primary);
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      padding: 12px 14px;
+      gap: 9px;
+      justify-content: space-between;
+      box-sizing: border-box;
+    }
+
+    /* FILA 1: Lista Desplegable de Tipo y Medida */
+    .row-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 36px;
+    }
+
+    .preset-select {
+      flex: 1;
+      height: 36px;
+      padding: 0 32px 0 14px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      background-color: var(--surface-hover);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      outline: none;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230F5B8A' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      background-size: 16px;
+      letter-spacing: 0.2px;
+      transition: all 0.15s ease;
+    }
+
+    .preset-select:focus {
+      border-color: var(--accent);
+      background-color: #FFFFFF;
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .dims-badge {
+      height: 36px;
+      padding: 0 14px;
+      background-color: var(--surface-hover);
+      border-radius: var(--radius);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      border: 1.5px solid var(--border-subtle);
+      min-width: 120px;
+    }
+
+    /* FILA 2: Lado y Medidas numéricas (DIST, ESP, PROF) */
+    .row-params {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      height: 34px;
+      padding: 0 2px;
+    }
+
+    .param-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .param-lbl {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      letter-spacing: 0.3px;
+    }
+
+    .lado-select {
+      height: 32px;
+      padding: 0 24px 0 10px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      background-color: var(--surface-hover);
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      outline: none;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%230F5B8A' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 6px center;
+      background-size: 12px;
+      transition: all 0.15s ease;
+    }
+
+    .lado-select:focus {
+      border-color: var(--accent);
+      background-color: #FFFFFF;
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .num-input {
+      width: 48px;
+      height: 32px;
+      text-align: center;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      background-color: var(--surface-hover);
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      outline: none;
+      padding: 0 2px;
+      -moz-appearance: textfield;
+      transition: all 0.15s ease;
+    }
+
+    .num-input::-webkit-outer-spin-button,
+    .num-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .num-input:focus {
+      border-color: var(--accent);
+      background-color: #FFFFFF;
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .num-input:disabled {
+      background-color: #F8FAFC;
+      color: var(--text-tertiary);
+      border-color: var(--border-subtle);
+      cursor: not-allowed;
+    }
+
+    /* FILA 3: Visualizador / Imagen PNG o Gráfico dinámico */
+    .row-preview {
+      flex: 1;
+      min-height: 110px;
+      max-height: 135px;
+      background-color: #FFFFFF;
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 6px 10px;
+      overflow: hidden;
+    }
+
+    .preview-img {
+      width: auto;
+      max-width: 98%;
+      height: 105px;
+      max-height: 110px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .preview-svg-container {
+      width: 100%;
+      height: 100%;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .svg-graphic {
+      width: 190px;
+      height: 65px;
+      transition: all 0.2s ease;
+    }
+
+    .preview-edge-lbl {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-top: 4px;
+      letter-spacing: 0.5px;
+    }
+
+    .no-sel-msg {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      text-align: center;
+      display: none;
+    }
+
+    /* FILA 4: Barra inferior con botón Guardar y Ocultar */
+    .row-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--text-tertiary);
+      font-weight: 500;
+      padding: 0 4px;
+      height: 32px;
+    }
+
+    .btn-save-hide {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #FFFFFF;
+      background: var(--accent);
+      border: 1px solid var(--accent-hover);
+      border-radius: 6px;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(15,91,138,0.25);
+      transition: all 0.15s ease;
+    }
+    .btn-save-hide:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 2px 5px rgba(15,91,138,0.35);
+    }
+    .btn-save-hide:active {
+      transform: scale(0.96);
+    }
+
+    .badge-status {
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 3px 10px;
+      border-radius: 4px;
+      border: 1px solid var(--accent-border);
+      font-size: 11.5px;
+      letter-spacing: 0.2px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- FILA 1: Tipo de Ranura y Medidas -->
+    <div class="row-top">
+      <select id="select-preset" class="preset-select" onchange="onPresetChange(this.value)">
+        <option value="NINGUNA">[ NINGUNA ]</option>
+        <option value="RANURA BASICA" selected>RANURA BASICA</option>
+        <option value="RANURA SIMPLE">RANURA SIMPLE</option>
+        <option value="RANURA D25">RANURA D25</option>
+        <option value="RANURA VIDRIO">RANURA VIDRIO</option>
+        <option value="RANURA PERSONALIZADA">RANURA PERSONALIZADA</option>
+      </select>
+      <div id="dims-box" class="dims-badge">0 × 0 mm</div>
+    </div>
+
+    <!-- FILA 2: Parámetros numéricos (LADO, DIST, ESP, PROF) -->
+    <div class="row-params">
+      <div class="param-group">
+        <span class="param-lbl">LADO</span>
+        <select id="select-lado" class="lado-select" onchange="onLadoChange(this.value)">
+          <option value="L1">L1</option>
+          <option value="L2" selected>L2</option>
+          <option value="A1">A1</option>
+          <option value="A2">A2</option>
+        </select>
+      </div>
+
+      <div class="param-group">
+        <span class="param-lbl">DIST</span>
+        <input id="input-dist" class="num-input" type="number" value="18" min="0" max="999" oninput="onNumberParamInput()" />
+      </div>
+
+      <div class="param-group">
+        <span class="param-lbl">ESP</span>
+        <input id="input-esp" class="num-input" type="number" value="4" min="1" max="99" oninput="onNumberParamInput()" />
+      </div>
+
+      <div class="param-group">
+        <span class="param-lbl">PROF</span>
+        <input id="input-prof" class="num-input" type="number" value="8" min="1" max="99" oninput="onNumberParamInput()" />
+      </div>
+    </div>
+
+    <!-- FILA 3: Vista Previa Gráfica (PNG o Diagrama dinámico) -->
+    <div class="row-preview">
+      <div id="no-sel-msg" class="no-sel-msg">
+        Selecciona una pieza en el modelo 3D para ranurar
+      </div>
+
+      <!-- Imagen PNG del usuario incrustada directamente en Base64 -->
+      <img id="preview-img" class="preview-img" alt="Ranura" />
+
+      <!-- Diagrama vectorial dinámico si se requiere (ej. Vidrio o fallback) -->
+      <div id="preview-svg-container" class="preview-svg-container">
+        <svg id="svg-graphic" class="svg-graphic" viewBox="0 0 190 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path id="svg-piece-path" d="M10 5 H120 V25 H145 V5 H180 V45 H10 Z" fill="#B0E1FF" stroke="#0A3E5E" stroke-width="3" stroke-linejoin="round" />
+        </svg>
+        <span id="preview-edge-lbl" class="preview-edge-lbl">L2</span>
+      </div>
+    </div>
+
+    <!-- Barra inferior con botón para Guardar y Ocultar pieza -->
+    <div class="row-footer">
+      <button type="button" id="btn-save-hide" class="btn-save-hide" onclick="saveAndHideCurrentPiece()" title="Guardar ranura y ocultar pieza en el modelo 3D (Atajo: ENTER)">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span>Guardar y Ocultar (Enter)</span>
+      </button>
+      <span id="format-preview" class="badge-status">(L2, 18, 4, 8)</span>
+    </div>
+  </div>
+
+  <script>
+    // Previews locales (carpeta icons/, compatible con HtmlDialog set_file)
+    const EMBEDDED_IMAGES = {
+      'RANURA BASICA': 'icons/ranura_basica.png',
+      'RANURA SIMPLE': 'icons/ranura_simple.png',
+      'RANURA D25': 'icons/ranura_d25.png',
+      'RANURA VIDRIO': 'icons/ranura_vidrio.png',
+      'RANURA PERSONALIZADA': 'icons/ranura_personalizada.png',
+      'NINGUNA': 'icons/ranura_ninguna.png'
+    };
+
+    // ==========================================
+    // ESTADO Y COMUNICACIÓN SKETCHUP
+    // ==========================================
+    let currentPiece = null;
+    let initialRanuraState = null;
+
+    // Presets predefinidos según requerimiento
+    const PRESETS = {
+      'NINGUNA': { dist: 0, esp: 0, prof: 0, text: '-', locked: true },
+      'RANURA BASICA': { dist: 18, esp: 4, prof: 8, text: '(L2, 18, 4, 8)', locked: true },
+      'RANURA SIMPLE': { dist: 10, esp: 4, prof: 8, text: '(L2, 10, 4, 8)', locked: true },
+      'RANURA D25': { dist: 25, esp: 4, prof: 8, text: '(L2, 25, 4, 8)', locked: true },
+      'RANURA VIDRIO': { dist: 100, esp: 5, prof: 8, text: '(L2, 100, 5, 8)', locked: true },
+      'RANURA PERSONALIZADA': { dist: 18, esp: 4, prof: 8, text: '', locked: false }
+    };
+
+    function callRuby(action, param = '') {
+      if (window.sketchup && typeof window.sketchup[action] === 'function') {
+        window.sketchup[action](param);
+      } else {
+        console.log('[MelaCut Ranuras Bridge]', action, param);
+      }
+    }
+
+    // ==========================================
+    // MANEJO DE EVENTOS UI
+    // ==========================================
+    function onPresetChange(presetKey) {
+      if (!currentPiece) return;
+
+      const p = PRESETS[presetKey] || PRESETS['RANURA BASICA'];
+      const selectLado = document.getElementById('select-lado');
+      const inputDist = document.getElementById('input-dist');
+      const inputEsp = document.getElementById('input-esp');
+      const inputProf = document.getElementById('input-prof');
+
+      const lado = selectLado ? selectLado.value : 'L2';
+
+      if (presetKey === 'NINGUNA') {
+        inputDist.value = 0;
+        inputEsp.value = 0;
+        inputProf.value = 0;
+        inputDist.disabled = true;
+        inputEsp.disabled = true;
+        inputProf.disabled = true;
+      } else if (presetKey === 'RANURA D25') {
+        inputDist.value = 25;
+        inputEsp.value = 4;
+        inputProf.value = 8;
+        inputDist.disabled = true;
+        inputEsp.disabled = true;
+        inputProf.disabled = true;
+      } else if (presetKey === 'RANURA PERSONALIZADA') {
+        inputDist.disabled = false;
+        inputEsp.disabled = false;
+        inputProf.disabled = false;
+      } else {
+        inputDist.value = p.dist;
+        inputEsp.value = p.esp;
+        inputProf.value = p.prof;
+        inputDist.disabled = true;
+        inputEsp.disabled = true;
+        inputProf.disabled = true;
+      }
+
+      updateFormatAndSave();
+      updatePreviewImage(presetKey, lado);
+    }
+
+    function onLadoChange(lado) {
+      const lbl = document.getElementById('preview-edge-lbl');
+      if (lbl) lbl.textContent = lado;
+      updateFormatAndSave();
+      const selectPreset = document.getElementById('select-preset');
+      updatePreviewImage(selectPreset ? selectPreset.value : 'RANURA BASICA', lado);
+    }
+
+    function onNumberParamInput() {
+      const selectPreset = document.getElementById('select-preset');
+      if (selectPreset && selectPreset.value !== 'RANURA PERSONALIZADA') {
+        selectPreset.value = 'RANURA PERSONALIZADA';
+      }
+      updateFormatAndSave();
+    }
+
+    function calculateFormatText(tipo, lado, dist, esp, prof) {
+      if (tipo === 'NINGUNA') return '-';
+      return '(' + (lado || 'L2') + ', ' + dist + ', ' + esp + ', ' + prof + ')';
+    }
+
+    function updateFormatAndSave() {
+      if (!currentPiece) return;
+
+      const selectPreset = document.getElementById('select-preset');
+      const selectLado = document.getElementById('select-lado');
+      const inputDist = document.getElementById('input-dist');
+      const inputEsp = document.getElementById('input-esp');
+      const inputProf = document.getElementById('input-prof');
+      const formatPreview = document.getElementById('format-preview');
+
+      const tipo = selectPreset ? selectPreset.value : 'RANURA BASICA';
+      const lado = selectLado ? selectLado.value : 'L2';
+      const dist = parseInt(inputDist ? inputDist.value : 18, 10) || 0;
+      const esp = parseInt(inputEsp ? inputEsp.value : 4, 10) || 0;
+      const prof = parseInt(inputProf ? inputProf.value : 8, 10) || 0;
+
+      const formatText = calculateFormatText(tipo, lado, dist, esp, prof);
+      if (formatPreview) formatPreview.textContent = formatText;
+
+      currentPiece.ranuraTipo = tipo;
+      currentPiece.ranuraLado = lado;
+      currentPiece.ranuraDist = dist;
+      currentPiece.ranuraEsp = esp;
+      currentPiece.ranuraProf = prof;
+      currentPiece.ranuraTexto = formatText;
+      currentPiece.ranura = (tipo !== 'NINGUNA');
+
+      callRuby('saveRanuraData', JSON.stringify({
+        id: currentPiece.id,
+        selected_ids: currentPiece.selected_ids || [currentPiece.id],
+        tipo: tipo,
+        lado: lado,
+        dist: dist,
+        esp: esp,
+        prof: prof,
+        texto: formatText
+      }));
+    }
+
+    function saveAndHideCurrentPiece() {
+      if (!currentPiece) return;
+      updateFormatAndSave();
+      callRuby('hideSelected', '');
+    }
+
+    function updatePreviewImage(tipo, lado) {
+      const previewImg = document.getElementById('preview-img');
+      const svgContainer = document.getElementById('preview-svg-container');
+      const edgeLbl = document.getElementById('preview-edge-lbl');
+      const svgPiecePath = document.getElementById('svg-piece-path');
+
+      if (edgeLbl) edgeLbl.textContent = lado || 'L2';
+
+      if (!previewImg || !svgContainer) return;
+
+      const base64Data = EMBEDDED_IMAGES[tipo];
+      if (base64Data) {
+        previewImg.src = base64Data;
+        previewImg.style.display = 'block';
+        svgContainer.style.display = 'none';
+      } else {
+        // Fallback al diagrama SVG dinámico (ej: Ranura Vidrio o nuevo tipo)
+        previewImg.style.display = 'none';
+        svgContainer.style.display = 'flex';
+
+        if (tipo === 'NINGUNA') {
+          if (svgPiecePath) svgPiecePath.setAttribute('d', 'M10 10 H180 V40 H10 Z');
+          if (edgeLbl) edgeLbl.textContent = 'Sin Ranura';
+        } else {
+          if (svgPiecePath) svgPiecePath.setAttribute('d', 'M10 5 H120 V25 H145 V5 H180 V45 H10 Z');
+          if (edgeLbl) edgeLbl.textContent = lado || 'L2';
+        }
+      }
+    }
+
+    // ==========================================
+    // ACTUALIZACIÓN DE SELECCIÓN DESDE SKETCHUP
+    // ==========================================
+    window.updateSelection = function(data) {
+      const selectPreset = document.getElementById('select-preset');
+      const selectLado = document.getElementById('select-lado');
+      const inputDist = document.getElementById('input-dist');
+      const inputEsp = document.getElementById('input-esp');
+      const inputProf = document.getElementById('input-prof');
+      const dimsBox = document.getElementById('dims-box');
+      const formatPreview = document.getElementById('format-preview');
+      const noSelMsg = document.getElementById('no-sel-msg');
+      const svgContainer = document.getElementById('preview-svg-container');
+      const previewImg = document.getElementById('preview-img');
+
+      if (!data) {
+        currentPiece = null;
+        if (dimsBox) dimsBox.textContent = '0 × 0 mm';
+        if (formatPreview) formatPreview.textContent = '-';
+        if (noSelMsg) {
+          noSelMsg.textContent = 'Selecciona una pieza en el modelo 3D para ranurar';
+          noSelMsg.style.display = 'block';
+        }
+        if (svgContainer) svgContainer.style.display = 'none';
+        if (previewImg) previewImg.style.display = 'none';
+        return;
+      }
+
+      if (noSelMsg) noSelMsg.style.display = 'none';
+
+      const hasPrior = (data.ranura && data.ranura !== '-' && data.ranura !== 'NO') || (data.ranuraTipo && data.ranuraTipo !== 'NINGUNA');
+      const initTipo = data.ranuraTipo || (hasPrior ? 'RANURA BASICA' : 'RANURA BASICA');
+      const initLado = data.ranuraLado || 'L2';
+      const initDist = data.ranuraDist !== undefined ? data.ranuraDist : 18;
+      const initEsp  = data.ranuraEsp !== undefined ? data.ranuraEsp : 4;
+      const initProf = data.ranuraProf !== undefined ? data.ranuraProf : 8;
+
+      currentPiece = {
+        id: data.id,
+        selected_ids: data.selected_ids || [data.id],
+        nombre: data.nombre || '',
+        largo: data.largo || 0,
+        ancho: data.ancho || 0,
+        espesor: data.espesor || 18,
+        ranuraTipo: initTipo,
+        ranuraLado: initLado,
+        ranuraDist: initDist,
+        ranuraEsp: initEsp,
+        ranuraProf: initProf,
+        ranuraTexto: calculateFormatText(initTipo, initLado, initDist, initEsp, initProf)
+      };
+
+      initialRanuraState = Object.assign({}, currentPiece);
+
+      if (dimsBox) {
+        dimsBox.textContent = currentPiece.largo + ' × ' + currentPiece.ancho + ' mm';
+      }
+
+      // Sincronizar campos de UI
+      if (selectPreset) selectPreset.value = currentPiece.ranuraTipo;
+      if (selectLado) selectLado.value = currentPiece.ranuraLado;
+      if (inputDist) inputDist.value = currentPiece.ranuraDist;
+      if (inputEsp) inputEsp.value = currentPiece.ranuraEsp;
+      if (inputProf) inputProf.value = currentPiece.ranuraProf;
+
+      // Habilitar o deshabilitar inputs según preset
+      if (currentPiece.ranuraTipo === 'RANURA PERSONALIZADA') {
+        if (inputDist) inputDist.disabled = false;
+        if (inputEsp) inputEsp.disabled = false;
+        if (inputProf) inputProf.disabled = false;
+      } else {
+        if (inputDist) inputDist.disabled = true;
+        if (inputEsp) inputEsp.disabled = true;
+        if (inputProf) inputProf.disabled = true;
+      }
+
+      if (formatPreview) formatPreview.textContent = currentPiece.ranuraTexto;
+      updatePreviewImage(currentPiece.ranuraTipo, currentPiece.ranuraLado);
+    };
+
+    // ==========================================
+    // ATAJOS DE TECLADO (ENTER PARA GUARDAR Y OCULTAR)
+    // ==========================================
+    window.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveAndHideCurrentPiece();
+      } else if (e.key === 'Escape') {
+        callRuby('closeDialog', '');
+      }
+    });
+
+    // Notificar a SketchUp que la ventana está lista
+    document.addEventListener('DOMContentLoaded', function() {
+      callRuby('ready', '');
+    });
+  </script>
+</body>
+</html>

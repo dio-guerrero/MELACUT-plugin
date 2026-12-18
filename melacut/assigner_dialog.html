@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Asignador de cantos y nombre - MelaCut</title>
+  <style>
+    :root {
+      --bg-primary: #F7F8FA;
+      --surface: #FFFFFF;
+      --surface-hover: #F0F4F8;
+      --border: #CBD5E1;
+      --border-subtle: #E2E8F0;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-tertiary: #94A3B8;
+      --accent: #0F5B8A;
+      --accent-hover: #0B466B;
+      --accent-soft: #E6F3FA;
+      --accent-border: #B0E1FF;
+      --blue-canto: #2563EB;
+      --red-canto: #DC2626;
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--surface);
+      color: var(--text-primary);
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      height: 100%;
+      justify-content: space-between;
+    }
+
+    /* Row 1: Status unificado azul & Micrófono ampliado a la derecha */
+    .row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 36px;
+    }
+
+    .selection-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #ffffff;
+      background: #2563EB;
+      padding: 4px 10px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      letter-spacing: 0.2px;
+      max-width: 320px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 1px 3px rgba(37, 99, 235, 0.25);
+    }
+
+    .selection-badge.no-sel {
+      background: #E2E8F0;
+      color: #475569;
+      box-shadow: none;
+    }
+
+    /* Row 2: Nombre a la izquierda y Medida a la derecha */
+    .row-name-dims {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .name-input {
+      flex: 1;
+      height: 38px;
+      padding: 0 12px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      background: var(--surface-hover);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+      transition: all 0.15s ease;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .name-input:focus {
+      border-color: var(--accent);
+      background: #FFFFFF;
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .name-input::placeholder {
+      color: var(--text-tertiary);
+      font-weight: 500;
+      font-size: 13px;
+    }
+
+    .dims-badge {
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 8px;
+      background: var(--bg-primary);
+      border: 1.5px solid var(--border);
+      color: var(--text-primary);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Row 3: 4 Lados en fila (Izq) + Separador + Accesos Rápidos en 2 filas (Der) */
+    .row-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 8px 12px;
+      width: 100%;
+    }
+
+    .sides-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .side-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .side-btn:active {
+      transform: scale(0.92);
+    }
+
+    .side-btn .side-lbl {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      opacity: 0.9;
+      line-height: 1;
+    }
+
+    .side-btn .side-val {
+      font-size: 17px;
+      font-weight: 800;
+      margin-top: 2px;
+      line-height: 1;
+      color: var(--text-tertiary);
+    }
+
+    .side-btn.state-d {
+      background: var(--blue-canto);
+      border-color: #1D4ED8;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
+    }
+    .side-btn.state-d .side-val {
+      color: #FFFFFF;
+    }
+
+    .side-btn.state-g {
+      background: var(--red-canto);
+      border-color: #B91C1C;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.4);
+    }
+    .side-btn.state-g .side-val {
+      color: #FFFFFF;
+    }
+
+    .divider-line {
+      width: 1px;
+      height: 44px;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+
+    /* Accesos rápidos en 2 filas: 3 arriba y 3 abajo */
+    .presets-container {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex: 1;
+      max-width: 165px;
+    }
+
+    .presets-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      justify-content: space-between;
+    }
+
+    .btn-preset {
+      flex: 1;
+      height: 25px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-primary);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.12s ease;
+    }
+
+    .btn-preset:active {
+      transform: scale(0.92);
+    }
+
+    .btn-preset:hover {
+      background: var(--surface-hover);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-preset-blue:hover {
+      background: var(--blue-canto);
+      border-color: var(--blue-canto);
+      color: #fff;
+    }
+
+    .btn-preset-red:hover {
+      background: var(--red-canto);
+      border-color: var(--red-canto);
+      color: #fff;
+    }
+
+    /* Row 4: Status footer */
+    .row-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 2px;
+    }
+
+    .status-note {
+      font-size: 11.5px;
+      color: var(--text-tertiary);
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Row 1: Badge de selección -->
+    <div class="row-top">
+      <div id="selection-badge" class="selection-badge no-sel">
+        Selecciona un componente
+      </div>
+    </div>
+
+    <!-- Row 2: Nombre a la izquierda y Medida a la derecha -->
+    <div class="row-name-dims">
+      <input
+        id="input-name"
+        class="name-input"
+        type="text"
+        placeholder="Nombre del componente"
+        oninput="onNameChange(this.value)"
+        onkeydown="if(event.key==='Enter') this.blur();"
+      />
+      <div id="dims-box" class="dims-badge" title="Medidas">
+        0 × 0 × 0 mm
+      </div>
+    </div>
+
+    <!-- Row 3: 4 Lados en fila + Separador + Accesos Rápidos en 2 filas (3 arriba, 3 abajo) -->
+    <div class="row-controls">
+      <!-- 4 Lados en una fila con botones grandes -->
+      <div class="sides-group">
+        <button id="btn-side-l1" class="side-btn" onclick="toggleSide('cantoL1')" title="Largo 1">
+          <span class="side-lbl">L1</span>
+          <span id="val-side-l1" class="side-val">-</span>
+        </button>
+        <button id="btn-side-l2" class="side-btn" onclick="toggleSide('cantoL2')" title="Largo 2">
+          <span class="side-lbl">L2</span>
+          <span id="val-side-l2" class="side-val">-</span>
+        </button>
+        <button id="btn-side-a1" class="side-btn" onclick="toggleSide('cantoA1')" title="Ancho 1">
+          <span class="side-lbl">A1</span>
+          <span id="val-side-a1" class="side-val">-</span>
+        </button>
+        <button id="btn-side-a2" class="side-btn" onclick="toggleSide('cantoA2')" title="Ancho 2">
+          <span class="side-lbl">A2</span>
+          <span id="val-side-a2" class="side-val">-</span>
+        </button>
+      </div>
+
+      <!-- Separador -->
+      <div class="divider-line"></div>
+
+      <!-- Accesos Rápidos en 2 filas: 3 arriba y 3 abajo -->
+      <div class="presets-container">
+        <!-- Fila superior: 4D, 4G, 2D -->
+        <div class="presets-row">
+          <button class="btn-preset btn-preset-blue" onclick="applyPreset('4D')" title="4 Delgado">4D</button>
+          <button class="btn-preset btn-preset-red" onclick="applyPreset('4G')" title="4 Grueso">4G</button>
+          <button class="btn-preset" onclick="applyPreset('2D')" title="2 Largos">2D</button>
+        </div>
+        <!-- Fila inferior: 2A, 1LA, 0 -->
+        <div class="presets-row">
+          <button class="btn-preset" onclick="applyPreset('2A')" title="2 Anchos">2A</button>
+          <button class="btn-preset" onclick="applyPreset('1LA')" title="1L + 1A">1LA</button>
+          <button class="btn-preset" onclick="applyPreset('0')" title="Sin canto">0</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentPiece = null;
+    let initialPieceState = null;
+
+    function callRuby(action, payload) {
+      if (window.sketchup && typeof window.sketchup[action] === 'function') {
+        window.sketchup[action](payload);
+      } else {
+        console.log('[MelaCut Assigner Bridge]', action, payload);
+      }
+    }
+
+    // Called from Ruby whenever selection changes
+    window.updateSelection = function(data) {
+      currentPiece = data;
+      const inputName = document.getElementById('input-name');
+      const dimsBox = document.getElementById('dims-box');
+      const selectionBadge = document.getElementById('selection-badge');
+
+      if (inputName) {
+        inputName.blur();
+        if (data) {
+          inputName.disabled = false;
+          inputName.value = data.nombre || '';
+          inputName.placeholder = (data.selected_count && data.selected_count > 1)
+            ? 'Renombrar ' + data.selected_count + ' componentes...'
+            : 'Nombre del componente';
+        } else {
+          inputName.value = '';
+          inputName.disabled = true;
+          inputName.placeholder = 'Selecciona un componente...';
+        }
+      }
+
+      if (data) {
+        initialPieceState = {
+          nombre: data.nombre || '',
+          cantoL1: data.cantoL1 || '-',
+          cantoL2: data.cantoL2 || '-',
+          cantoA1: data.cantoA1 || '-',
+          cantoA2: data.cantoA2 || '-'
+        };
+      } else {
+        initialPieceState = null;
+        if (dimsBox) dimsBox.textContent = '0 × 0 × 0 mm';
+        if (selectionBadge) {
+          selectionBadge.className = 'selection-badge no-sel';
+          selectionBadge.textContent = 'Selecciona un componente';
+        }
+        updateSideBtn('btn-side-l1', 'val-side-l1', '-');
+        updateSideBtn('btn-side-l2', 'val-side-l2', '-');
+        updateSideBtn('btn-side-a1', 'val-side-a1', '-');
+        updateSideBtn('btn-side-a2', 'val-side-a2', '-');
+      }
+      render(true);
+    };
+
+    // Al presionar ENTER, guardar cambios de nombre/canto y ocultar el componente en 3D
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (currentPiece) {
+          const inputName = document.getElementById('input-name');
+          if (inputName) {
+            currentPiece.nombre = inputName.value;
+            inputName.blur();
+          }
+          saveData();
+          callRuby('hideSelected', '');
+        }
+      }
+    });
+
+    function onNameChange(val) {
+      if (!currentPiece) return;
+      currentPiece.nombre = val;
+      saveData();
+    }
+
+    function cycleValue(v) {
+      if (v === '-') return 'D';
+      if (v === 'D') return 'G';
+      return '-';
+    }
+
+    function hasChanges() {
+      if (!currentPiece || !initialPieceState) return false;
+      return (
+        currentPiece.nombre !== initialPieceState.nombre ||
+        currentPiece.cantoL1 !== initialPieceState.cantoL1 ||
+        currentPiece.cantoL2 !== initialPieceState.cantoL2 ||
+        currentPiece.cantoA1 !== initialPieceState.cantoA1 ||
+        currentPiece.cantoA2 !== initialPieceState.cantoA2
+      );
+    }
+
+    function toggleSide(sideKey) {
+      if (!currentPiece) return;
+      currentPiece[sideKey] = cycleValue(currentPiece[sideKey]);
+      render();
+      saveData();
+    }
+
+    function applyPreset(preset) {
+      if (!currentPiece) return;
+      if (preset === '4D') {
+        currentPiece.cantoL1 = 'D'; currentPiece.cantoL2 = 'D'; currentPiece.cantoA1 = 'D'; currentPiece.cantoA2 = 'D';
+      } else if (preset === '4G') {
+        currentPiece.cantoL1 = 'G'; currentPiece.cantoL2 = 'G'; currentPiece.cantoA1 = 'G'; currentPiece.cantoA2 = 'G';
+      } else if (preset === '2D') {
+        currentPiece.cantoL1 = 'D'; currentPiece.cantoL2 = 'D'; currentPiece.cantoA1 = '-'; currentPiece.cantoA2 = '-';
+      } else if (preset === '2A') {
+        currentPiece.cantoL1 = '-'; currentPiece.cantoL2 = '-'; currentPiece.cantoA1 = 'D'; currentPiece.cantoA2 = 'D';
+      } else if (preset === '1LA') {
+        currentPiece.cantoL1 = 'D'; currentPiece.cantoL2 = '-'; currentPiece.cantoA1 = 'D'; currentPiece.cantoA2 = '-';
+      } else if (preset === '0') {
+        currentPiece.cantoL1 = '-'; currentPiece.cantoL2 = '-'; currentPiece.cantoA1 = '-'; currentPiece.cantoA2 = '-';
+      }
+      render();
+      saveData();
+    }
+
+    function saveData() {
+      if (!currentPiece) return;
+      const isFullDesign = currentPiece.selected_count && currentPiece.selected_count > 10;
+      callRuby('saveAssignerData', JSON.stringify({
+        id: currentPiece.id,
+        selected_ids: currentPiece.selected_ids || [currentPiece.id],
+        nombre: isFullDesign ? '' : (currentPiece.nombre || ''),
+        cantoL1: currentPiece.cantoL1,
+        cantoL2: currentPiece.cantoL2,
+        cantoA1: currentPiece.cantoA1,
+        cantoA2: currentPiece.cantoA2
+      }));
+    }
+
+    function updateSideBtn(btnId, valId, val) {
+      const btn = document.getElementById(btnId);
+      const span = document.getElementById(valId);
+      if (!btn || !span) return;
+      span.textContent = val;
+      btn.className = 'side-btn' + (val === 'D' ? ' state-d' : val === 'G' ? ' state-g' : '');
+    }
+
+    function render(forceNameUpdate = false) {
+      if (!currentPiece) return;
+
+      const inputName = document.getElementById('input-name');
+      const dimsBox = document.getElementById('dims-box');
+      const selectionBadge = document.getElementById('selection-badge');
+
+      const isMulti = currentPiece.selected_count && currentPiece.selected_count > 1;
+
+      if (selectionBadge) {
+        if (isMulti) {
+          selectionBadge.className = 'selection-badge';
+          selectionBadge.textContent = currentPiece.selected_count + ' componentes seleccionados';
+        } else {
+          selectionBadge.className = 'selection-badge';
+          selectionBadge.textContent = '1 componente seleccionado';
+        }
+      }
+
+      if (inputName && (forceNameUpdate || inputName !== document.activeElement)) {
+        if (isMulti) {
+          if (currentPiece.selected_count > 15) {
+            inputName.disabled = true;
+            inputName.value = '';
+            inputName.placeholder = 'Diseño completo (' + currentPiece.selected_count + ' pzs) - Nombres individuales protegidos';
+          } else {
+            inputName.disabled = false;
+            inputName.value = currentPiece.nombre || '';
+            inputName.placeholder = 'Renombrar ' + currentPiece.selected_count + ' componentes...';
+          }
+        } else {
+          inputName.disabled = false;
+          inputName.value = currentPiece.nombre || '';
+          inputName.placeholder = 'Nombre del componente';
+        }
+      }
+
+      if (dimsBox) {
+        if (isMulti) {
+          if (currentPiece.same_dims) {
+            dimsBox.textContent = `${currentPiece.largo} × ${currentPiece.ancho} × ${currentPiece.espesor} mm (${currentPiece.selected_count} pzs)`;
+          } else {
+            dimsBox.textContent = `Varios tamaños (${currentPiece.selected_count} pzs)`;
+          }
+        } else {
+          dimsBox.textContent = `${currentPiece.largo} × ${currentPiece.ancho} × ${currentPiece.espesor} mm`;
+        }
+      }
+
+      updateSideBtn('btn-side-l1', 'val-side-l1', currentPiece.cantoL1 || '-');
+      updateSideBtn('btn-side-l2', 'val-side-l2', currentPiece.cantoL2 || '-');
+      updateSideBtn('btn-side-a1', 'val-side-a1', currentPiece.cantoA1 || '-');
+      updateSideBtn('btn-side-a2', 'val-side-a2', currentPiece.cantoA2 || '-');
+    }
+
+    function notifyRubyReady() {
+      if (window.sketchup && typeof window.sketchup.ready === 'function') {
+        window.sketchup.ready('');
+        return true;
+      }
+      return false;
+    }
+
+    if (!notifyRubyReady()) {
+      window.addEventListener('DOMContentLoaded', () => {
+        if (!notifyRubyReady()) {
+          window.addEventListener('load', () => {
+            if (!notifyRubyReady()) {
+              let attempts = 0;
+              const checkTimer = setInterval(() => {
+                attempts++;
+                if (notifyRubyReady() || attempts > 50) {
+                  clearInterval(checkTimer);
+                }
+              }, 60);
+            }
+          });
+        }
+      });
+    }
+  </script>
+</body>
+</html>

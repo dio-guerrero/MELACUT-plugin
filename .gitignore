@@ -1,0 +1,22 @@
+# Configuración local del plugin (no versionar)
+melacut/user_settings.json
+
+# Artefactos de empaquetado temporales
+_melacut_pack.zip
+_chk/
+_rbz_extract/
+_temp_melacut.zip
+
+# Sistema operativo
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Editor / IDE
+.idea/
+.vscode/
+*.swp
+*~
+
+# Ruby / logs locales
+*.log

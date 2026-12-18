@@ -1,0 +1,37 @@
+================================================================================
+MelaCut v1.2.0 - GUIA DE INSTALACION MANUAL
+================================================================================
+Autor: Dionicio Guerrero
+Compatibilidad: Trimble SketchUp 2020 a 2025+ (Windows y macOS)
+
+HERRAMIENTAS INCLUIDAS:
+1. MelaCut: Inspector de despiece general y tabla técnica.
+2. Asignador de cantos y nombre: Ventana flotante compacta para asignar cantos
+   (L1, L2, A1, A2) y renombrar componentes en tiempo real con auto-guardado
+   y ocultación visual pieza a pieza en el modelo 3D.
+3. Ranuras: Configuración de ranuras y mecanizados (básica, simple, D25, vidrio, personalizada)
+   con previsualización gráfica y auto-ocultación.
+4. Ocultar: Oculta con 1 clic el componente seleccionado.
+5. Mostrar todo: Restaura la visibilidad de todas las piezas del modelo.
+
+PASOS PARA INSTALAR MANUALMENTE:
+1. Descomprime este archivo .ZIP.
+2. Obtendras 1 archivo y 1 carpeta:
+   - melacut.rb (archivo)
+   - melacut/   (carpeta)
+
+3. Copia ambos elementos directamente en la carpeta de Plugins de tu SketchUp:
+
+   EN WINDOWS:
+   Pega en:
+   C:\Users\<TuUsuario>\AppData\Roaming\SketchUp\SketchUp 202X\SketchUp\Plugins\
+   (Tip: Presiona Windows + R, escribe %AppData%\SketchUp y presiona Enter).
+
+   EN macOS:
+   Pega en:
+   ~/Library/Application Support/SketchUp 202X/SketchUp/Plugins/
+
+4. Inicia Trimble SketchUp.
+5. ¡Listo! La barra de herramientas "MelaCut" y su menu en "Extensiones > MelaCut"
+   estaran activos de forma permanente y 100% offline.
+================================================================================
