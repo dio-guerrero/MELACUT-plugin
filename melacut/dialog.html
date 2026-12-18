@@ -2535,7 +2535,48 @@
     let allPieces = [];
     let currentFilter = 'TODOS';
     let selectedPieceId = null;
-    const sessionEdits = {}; // key: id -> { cantoL1, cantoL2, cantoA1, cantoA2, veta, ranura, nombre }
+    const sessionEdits = {}; // key: persistent_id -> parches de edición en sesión (UI)
+
+    function pieceEntityIds(piece) {
+      if (!piece) return [];
+      if (piece.entity_ids && piece.entity_ids.length > 0) {
+        return piece.entity_ids.map(function(id) { return String(id); });
+      }
+      return piece.id ? [String(piece.id)] : [];
+    }
+
+    const SESSION_EDIT_KEYS = [
+      'largo', 'ancho', 'cantidad', 'cantoL1', 'cantoL2', 'cantoA1', 'cantoA2',
+      'veta', 'ranura', 'nombre', 'rotado', 'espesor', 'materialCodigo',
+      'ranuraTipo', 'ranuraLado', 'ranuraDist', 'ranuraEsp', 'ranuraProf', 'ranuraTexto'
+    ];
+
+    function writeSessionEditsForPiece(piece, patch) {
+      if (!piece || !patch) return;
+      pieceEntityIds(piece).forEach(function(id) {
+        sessionEdits[id] = sessionEdits[id] || {};
+        SESSION_EDIT_KEYS.forEach(function(k) {
+          if (patch[k] !== undefined) sessionEdits[id][k] = patch[k];
+        });
+      });
+    }
+
+    function mergeSessionEditsIntoPiece(p) {
+      const ids = pieceEntityIds(p);
+      let merged = null;
+      ids.forEach(function(id) {
+        const ed = sessionEdits[id];
+        if (!ed) return;
+        merged = merged || {};
+        SESSION_EDIT_KEYS.forEach(function(k) {
+          if (ed[k] !== undefined) merged[k] = ed[k];
+        });
+      });
+      if (!merged) return;
+      SESSION_EDIT_KEYS.forEach(function(k) {
+        if (merged[k] !== undefined) p[k] = merged[k];
+      });
+    }
 
     // GESTIÓN DE TEMA OSCURO / CLARO CON FALLBACK SEGURO
     let currentTheme = 'dark';
@@ -3203,10 +3244,9 @@
       const piece = allPieces[pieceIndex];
       if (!piece) return;
       piece[cantoKey] = getNextCanto(piece[cantoKey]);
-      if (piece.id) {
-        sessionEdits[piece.id] = sessionEdits[piece.id] || {};
-        sessionEdits[piece.id][cantoKey] = piece[cantoKey];
-      }
+      const patch = {};
+      patch[cantoKey] = piece[cantoKey];
+      writeSessionEditsForPiece(piece, patch);
       invalidateOptimization();
       renderTable();
       savePieceToRuby(piece);
@@ -3431,10 +3471,11 @@
       piece.ancho = tmp;
       piece.rotado = !piece.rotado;
       if (piece.id) {
-        sessionEdits[piece.id] = sessionEdits[piece.id] || {};
-        sessionEdits[piece.id].largo = piece.largo;
-        sessionEdits[piece.id].ancho = piece.ancho;
-        sessionEdits[piece.id].rotado = piece.rotado;
+        writeSessionEditsForPiece(piece, {
+          largo: piece.largo,
+          ancho: piece.ancho,
+          rotado: piece.rotado
+        });
       }
       invalidateOptimization();
       renderTable();
@@ -3475,8 +3516,7 @@
       if (!piece) return;
       piece.nombre = val;
       if (piece.id) {
-        sessionEdits[piece.id] = sessionEdits[piece.id] || {};
-        sessionEdits[piece.id].nombre = val;
+        writeSessionEditsForPiece(piece, { nombre: val });
       }
       savePieceToRuby(piece);
     }
@@ -4107,7 +4147,9 @@
           renderMaterialsCatalogTable();
         }
       },
-      selectPieceById: function(entityId) {
+      selectPieceById: function(payload) {
+        if (payload == null) return;
+        const entityId = (payload && typeof payload === 'object' && payload.id != null) ? payload.id : payload;
         if (!entityId) return;
         selectEntityInSU(entityId);
       },
@@ -4174,19 +4216,7 @@
           p.cantidad = p.cantidad || 1;
           p.originalCantidad = (p.originalCantidad !== undefined && p.originalCantidad > 0) ? p.originalCantidad : p.cantidad;
 
-          // Si hay cantos, nombres o medidas manuales guardadas en sesión, aplicarlas prioritariamente
-          if (p.id && sessionEdits[p.id]) {
-            if (sessionEdits[p.id].largo !== undefined) p.largo = sessionEdits[p.id].largo;
-            if (sessionEdits[p.id].ancho !== undefined) p.ancho = sessionEdits[p.id].ancho;
-            if (sessionEdits[p.id].cantidad !== undefined) p.cantidad = sessionEdits[p.id].cantidad;
-            if (sessionEdits[p.id].cantoL1 !== undefined) p.cantoL1 = sessionEdits[p.id].cantoL1;
-            if (sessionEdits[p.id].cantoL2 !== undefined) p.cantoL2 = sessionEdits[p.id].cantoL2;
-            if (sessionEdits[p.id].cantoA1 !== undefined) p.cantoA1 = sessionEdits[p.id].cantoA1;
-            if (sessionEdits[p.id].cantoA2 !== undefined) p.cantoA2 = sessionEdits[p.id].cantoA2;
-            if (sessionEdits[p.id].veta !== undefined) p.veta = sessionEdits[p.id].veta;
-            if (sessionEdits[p.id].ranura !== undefined) p.ranura = sessionEdits[p.id].ranura;
-            if (sessionEdits[p.id].nombre !== undefined) p.nombre = sessionEdits[p.id].nombre;
-          }
+          mergeSessionEditsIntoPiece(p);
         });
 
         allPieces = consolidarPiezas(piecesList);
@@ -6047,6 +6077,9 @@
     function notifyRubyReady() {
       if (window.sketchup && typeof window.sketchup.ready === 'function') {
         window.sketchup.ready('');
+        if (typeof window.sketchup.loadPluginSettings === 'function') {
+          window.sketchup.loadPluginSettings('');
+        }
         return true;
       }
       return false;

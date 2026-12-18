@@ -18,8 +18,11 @@ module DionicioGuerrero
     @observer = nil
     @suppress_observer = false
     @last_assigner_entity = nil
-    @assigner_modified = false
     @despiece_locked = false
+    @assigner_pending_json = nil
+    @assigner_save_generation = 0
+    @ranura_pending_json = nil
+    @ranura_save_generation = 0
     @modified_entities_to_hide = []
     @modified_ranuras_to_hide = []
     @smart_modeling_enabled = true
@@ -521,6 +524,32 @@ module DionicioGuerrero
       puts "[MelaCut dialog_call_melacut] #{e.message}"
     end
 
+    # Envío seguro de JSON a funciones globales en HtmlDialog (evita rotura por comillas en nombres, etc.)
+    def self.html_dialog_call_function(dialog, js_function_ref, data = nil)
+      return unless dialog && dialog.visible?
+
+      fn = js_function_ref.to_s.strip
+      return if fn.empty? || fn !~ /\Awindow\.[a-zA-Z_][a-zA-Z0-9_.]*\z/
+
+      if data.nil?
+        dialog.execute_script(
+          "if (typeof #{fn} === 'function') { #{fn}(null); }"
+        )
+      else
+        b64 = [data.to_json].pack('m0')
+        dialog.execute_script(
+          "if (typeof #{fn} === 'function') { #{fn}(JSON.parse(atob('#{b64}'))); }"
+        )
+      end
+    rescue => e
+      puts "[MelaCut html_dialog_call_function] #{e.message}"
+    end
+
+    def self.sync_main_dialog_piece_update(p_update)
+      return unless p_update.is_a?(Hash) && p_update['id']
+      dialog_call_melacut('updateSinglePiece', p_update)
+    end
+
     # Inspeccionar la seleccion actual o todo el modelo con soporte recursivo y respeto por el nombre
     def self.inspect_selection(selection = nil, force_reload = false)
       return unless @dialog && @dialog.visible?
@@ -534,9 +563,7 @@ module DionicioGuerrero
           selection.to_a.each { |e| extract_leaf_pieces(e, locked_leaves) }
           if locked_leaves.length == 1 && @has_loaded_pieces
             first_id = locked_leaves.first.persistent_id.to_s
-            @dialog.execute_script(
-              "if (window.MelaCut && window.MelaCut.selectPieceById) { window.MelaCut.selectPieceById('#{first_id}'); }"
-            )
+            dialog_call_melacut('selectPieceById', { 'id' => first_id.to_s })
           end
         end
         return
@@ -550,7 +577,7 @@ module DionicioGuerrero
         end
         # Al abrir el plugin sin seleccion previa, la lista permanece limpia/vacia
         @has_loaded_pieces = false
-        @dialog.execute_script("if (window.MelaCut && window.MelaCut.updatePieces) { window.MelaCut.updatePieces([]); }")
+        dialog_call_melacut('updatePieces', [])
         return
       else
         source_ents = selection.to_a
@@ -571,14 +598,14 @@ module DionicioGuerrero
       # Solo resaltar en la tabla el componente seleccionado
       if all_leaf_pieces.length == 1 && !force_reload && @has_loaded_pieces
         first_id = all_leaf_pieces.first.persistent_id.to_s
-        @dialog.execute_script("if (window.MelaCut && window.MelaCut.selectPieceById) { window.MelaCut.selectPieceById('#{first_id}'); }")
+        dialog_call_melacut('selectPieceById', { 'id' => first_id.to_s })
         return
       end
 
       # 3. Si se seleccionan 2 o mas componentes y NO es forzado, avisar para mostrar boton en barra
       if all_leaf_pieces.length >= 2 && !force_reload && @has_loaded_pieces
         count = all_leaf_pieces.length
-        @dialog.execute_script("if (window.MelaCut && window.MelaCut.notifyPendingSelection) { window.MelaCut.notifyPendingSelection(#{count}); }")
+        dialog_call_melacut('notifyPendingSelection', count)
         return
       end
 
@@ -928,6 +955,7 @@ module DionicioGuerrero
       end
 
       @assigner_dialog.add_action_callback('hideSelected') do |action_context, *args|
+        flush_assigner_data_save
         model = Sketchup.active_model
         unless model.selection.empty?
           model.start_operation('MelaCut Guardar y Ocultar', true)
@@ -942,6 +970,7 @@ module DionicioGuerrero
       end
 
       @assigner_dialog.set_on_closed do
+        flush_assigner_data_save
         @assigner_dialog = nil
         @modified_entities_to_hide = []
         unhide_all_components
@@ -1005,8 +1034,7 @@ module DionicioGuerrero
         else
           data['is_full_design'] = false
         end
-        json = data.to_json
-        @assigner_dialog.execute_script("if(window.updateSelection) { window.updateSelection(#{json}); }")
+        html_dialog_call_function(@assigner_dialog, 'window.updateSelection', data)
       else
         # Lógica: Cuando se hace clic en el espacio de trabajo vacío sin seleccionar nada,
         # el componente en el que se hicieron cambios también se oculta automáticamente.
@@ -1027,16 +1055,33 @@ module DionicioGuerrero
 
         @last_assigner_entities = []
         @last_assigner_entity = nil
-        @assigner_dialog.execute_script("if(window.updateSelection) { window.updateSelection(null); }")
+        html_dialog_call_function(@assigner_dialog, 'window.updateSelection', nil)
       end
     end
 
     def self.save_assigner_data(json_str)
       return if json_str.nil? || json_str.empty?
+
+      @assigner_pending_json = json_str
+      @assigner_save_generation = (@assigner_save_generation || 0) + 1
+      generation = @assigner_save_generation
+      UI.start_timer(0.3, false) do
+        next unless generation == @assigner_save_generation
+        flush_assigner_data_save
+      end
+    end
+
+    def self.flush_assigner_data_save
+      json_str = @assigner_pending_json
+      @assigner_pending_json = nil
+      return if json_str.nil? || json_str.to_s.strip.empty?
+
       begin
         data = JSON.parse(json_str)
         target_ids = data['selected_ids'] || [data['id']]
         model = Sketchup.active_model
+        return unless model && model.valid?
+
         model.start_operation('MelaCut Asignar Canto y Nombre', true)
 
         should_update_name = data['nombre'] && !data['nombre'].to_s.strip.empty?
@@ -1075,11 +1120,7 @@ module DionicioGuerrero
         end
 
         model.commit_operation
-        @assigner_modified = true
 
-        # Sincronizar dialogo principal de despiece si esta abierto:
-        # En lugar de recargar con inspect_selection(nil, true) que sobrescribía la lista completa con solo 1 pieza,
-        # enviamos la actualización individual de la pieza para que conserve todas las demás piezas en la tabla (Punto 4).
         if @dialog && @dialog.visible?
           target_ids.each do |tid|
             p_update = {
@@ -1090,12 +1131,11 @@ module DionicioGuerrero
               'cantoA2' => data['cantoA2'],
               'nombre' => should_update_name ? data['nombre'].to_s.strip : nil
             }
-            json_str_up = p_update.to_json
-            @dialog.execute_script("if(window.MelaCut && window.MelaCut.updateSinglePiece) { window.MelaCut.updateSinglePiece(#{json_str_up}); }")
+            sync_main_dialog_piece_update(p_update)
           end
         end
       rescue => e
-        puts "Error MelaCut save_assigner_data: #{e.message}"
+        puts "Error MelaCut flush_assigner_data_save: #{e.message}"
       end
     end
 
@@ -1152,6 +1192,7 @@ module DionicioGuerrero
       end
 
       @ranuras_dialog.add_action_callback('hideSelected') do |action_context, *args|
+        flush_ranura_data_save
         model = Sketchup.active_model
         next unless model && model.valid?
 
@@ -1172,7 +1213,7 @@ module DionicioGuerrero
           @modified_ranuras_to_hide.clear if @modified_ranuras_to_hide
 
           if @ranuras_dialog && @ranuras_dialog.visible?
-            @ranuras_dialog.execute_script("if(window.updateSelection) { window.updateSelection(null); }")
+            html_dialog_call_function(@ranuras_dialog, 'window.updateSelection', nil)
           end
           inspect_selection(nil, true) if @dialog && @dialog.visible?
         end
@@ -1183,6 +1224,7 @@ module DionicioGuerrero
       end
 
       @ranuras_dialog.set_on_closed do
+        flush_ranura_data_save
         @ranuras_dialog = nil
         @modified_ranuras_to_hide = []
         unhide_all_components
@@ -1228,8 +1270,7 @@ module DionicioGuerrero
         data['selected_ids'] = curr_ids
         data['selected_count'] = ents.length
 
-        json_data = data.to_json
-        @ranuras_dialog.execute_script("if(window.updateSelection) { window.updateSelection(#{json_data}); }")
+        html_dialog_call_function(@ranuras_dialog, 'window.updateSelection', data)
       else
         # Si se deselecciona o hace clic fuera en el 3D
         if @modified_ranuras_to_hide && @modified_ranuras_to_hide.any?
@@ -1246,16 +1287,33 @@ module DionicioGuerrero
             @modified_ranuras_to_hide.clear
           end
         end
-        @ranuras_dialog.execute_script("if(window.updateSelection) { window.updateSelection(null); }")
+        html_dialog_call_function(@ranuras_dialog, 'window.updateSelection', nil)
       end
     end
 
     def self.save_ranura_data(json_str)
       return if json_str.nil? || json_str.empty?
+
+      @ranura_pending_json = json_str
+      @ranura_save_generation = (@ranura_save_generation || 0) + 1
+      generation = @ranura_save_generation
+      UI.start_timer(0.3, false) do
+        next unless generation == @ranura_save_generation
+        flush_ranura_data_save
+      end
+    end
+
+    def self.flush_ranura_data_save
+      json_str = @ranura_pending_json
+      @ranura_pending_json = nil
+      return if json_str.nil? || json_str.to_s.strip.empty?
+
       begin
         data = JSON.parse(json_str)
         target_ids = data['selected_ids'] || [data['id']]
         model = Sketchup.active_model
+        return unless model && model.valid?
+
         model.start_operation('MelaCut Asignar Ranura', true)
 
         @modified_ranuras_to_hide ||= []
@@ -1288,7 +1346,6 @@ module DionicioGuerrero
 
         model.commit_operation
 
-        # Sincronizar diálogo principal de despiece si está abierto
         if @dialog && @dialog.visible?
           target_ids.each do |tid|
             p_update = {
@@ -1301,12 +1358,11 @@ module DionicioGuerrero
               'ranuraProf' => data['prof'],
               'ranuraTexto'=> data['texto']
             }
-            json_str_up = p_update.to_json
-            @dialog.execute_script("if(window.MelaCut && window.MelaCut.updateSinglePiece) { window.MelaCut.updateSinglePiece(#{json_str_up}); }")
+            sync_main_dialog_piece_update(p_update)
           end
         end
       rescue => e
-        puts "Error MelaCut save_ranura_data: #{e.message}"
+        puts "Error MelaCut flush_ranura_data_save: #{e.message}"
       end
     end
 
