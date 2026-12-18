@@ -2,27 +2,27 @@
 
 Extensión para **Trimble SketchUp** (2020–2025+) orientada al taller de melamina: despiece en tiempo real, cantos, ranuras, optimización 2D guillotina y presupuesto.
 
-**Autor:** Dionicio Guerrero · **Versión:** 1.2.0
+**Autor:** Dionicio Guerrero · **Versión:** 1.2.1
 
 Repositorio: [github.com/dio-guerrero/MELACUT-plugin](https://github.com/dio-guerrero/MELACUT-plugin)
 
 <p align="center">
-  <a href="https://github.com/dio-guerrero/MELACUT-plugin/releases/latest/download/melacut_v1.2.0.rbz">
-    <img src="https://img.shields.io/badge/Descargar-RBZ_v1.2.0-0F5B8A?style=for-the-badge" alt="Descargar MelaCut v1.2.0 RBZ" />
+  <a href="https://github.com/dio-guerrero/MELACUT-plugin/releases/latest/download/melacut_v1.2.1.rbz">
+    <img src="https://img.shields.io/badge/Descargar-RBZ_v1.2.1-0F5B8A?style=for-the-badge" alt="Descargar MelaCut v1.2.1 RBZ" />
   </a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/dio-guerrero/MELACUT-plugin/releases/latest/download/melacut_v1.2.0.rbz">Descargar <code>melacut_v1.2.0.rbz</code> (Release)</a>
+  <a href="https://github.com/dio-guerrero/MELACUT-plugin/releases/latest/download/melacut_v1.2.1.rbz">Descargar <code>melacut_v1.2.1.rbz</code> (Release)</a>
   ·
-  <a href="https://github.com/dio-guerrero/MELACUT-plugin/raw/main/dist/melacut_v1.2.0.rbz">Descarga directa (rama <code>main</code>)</a>
+  <a href="https://github.com/dio-guerrero/MELACUT-plugin/raw/main/dist/melacut_v1.2.1.rbz">Descarga directa (rama <code>main</code>)</a>
   ·
   <a href="#instalación">Instalación</a>
   ·
   <a href="docs/AUDITORIA_MELACUT.md">Documentación técnica</a>
 </p>
 
-Al publicar el tag `v1.2.0`, el workflow [Build RBZ](.github/workflows/build-rbz.yml) adjunta el `.rbz` al release. Hasta entonces usa la descarga directa desde `main`.
+Al publicar el tag `v1.2.1`, el workflow [Build RBZ](.github/workflows/build-rbz.yml) adjunta el `.rbz` al release. Hasta entonces usa la descarga directa desde `main`.
 
 ## Características
 
@@ -42,7 +42,7 @@ Al publicar el tag `v1.2.0`, el workflow [Build RBZ](.github/workflows/build-rbz
 
 ### Opción A — Archivo RBZ (recomendada)
 
-1. Descarga el RBZ desde el [último release](https://github.com/dio-guerrero/MELACUT-plugin/releases/latest/download/melacut_v1.2.0.rbz) o [`dist/melacut_v1.2.0.rbz`](dist/melacut_v1.2.0.rbz) en el repositorio.
+1. Descarga el RBZ desde el [último release](https://github.com/dio-guerrero/MELACUT-plugin/releases/latest/download/melacut_v1.2.1.rbz) o [`dist/melacut_v1.2.1.rbz`](dist/melacut_v1.2.1.rbz) en el repositorio.
 2. Abre SketchUp → **Ventana** → **Administrador de extensiones** (o *Extension Manager*).
 3. **Instalar extensión…** → selecciona el `.rbz`.
 4. Reinicia SketchUp si te lo pide.
@@ -93,7 +93,7 @@ Desde PowerShell en la raíz del repo:
 powershell -ExecutionPolicy Bypass -File .\melacut\build_rbz.ps1
 ```
 
-El archivo se crea en `dist/melacut_v1.2.0.rbz`. Súbelo a **Releases** de GitHub para el enlace de descarga definitivo.
+El archivo se crea en `dist/melacut_v1.2.1.rbz`. Súbelo a **Releases** de GitHub para el enlace de descarga definitivo.
 
 ## Licencia
 

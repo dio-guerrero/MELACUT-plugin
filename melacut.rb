@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 # encoding: UTF-8
 # ==============================================================================
-# MelaCut v1.2.0 - Inspector de Despiece en Tiempo Real
+# MelaCut v1.2.1 - Inspector de Despiece en Tiempo Real
 # Autor: Dionicio Guerrero
 # Destino: Trimble SketchUp 2020 a 2025+ (Windows & Mac)
 # ==============================================================================
@@ -11,7 +11,7 @@ require 'extensions.rb'
 module DionicioGuerrero
   module MelaCut
     EXTENSION_NAME    = 'MelaCut'.freeze unless defined?(EXTENSION_NAME)
-    EXTENSION_VERSION = '1.2.0'.freeze unless defined?(EXTENSION_VERSION)
+    EXTENSION_VERSION = '1.2.1'.freeze unless defined?(EXTENSION_VERSION)
 
     unless file_loaded?(__FILE__)
       # Ruta estándar recomendada por Trimble SketchUp API para extensiones .rbz

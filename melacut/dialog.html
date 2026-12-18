@@ -1987,6 +1987,9 @@
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
             <span>Exportar en PNG</span>
           </button>
+          <button class="btn-export-png" onclick="descargarDespieceDXF()">
+            <span>DXF</span>
+          </button>
 
           <!-- Ir a Optimización -->
           <button class="btn-optimize" type="button" onclick="triggerOptimizationFromUI()" title="Optimizar corte de tableros">
@@ -2524,6 +2527,7 @@
   <!-- Contenedor Oculto para Impresión de Planos A4 para Taller -->
   <div id="melacut-print-sheets"></div>
 
+  <script src="js/export-dxf.js"></script>
   <script>
     // Capturador de errores global para depuración en SketchUp
     window.onerror = function(msg, url, line, col, err) {
@@ -2941,6 +2945,30 @@
       document.body.removeChild(ta);
     }
 
+    function descargarDespieceDXF(customPieces) {
+      flushDespieceToSketchUp();
+      const pieces = customPieces || ((typeof getSortedAndFilteredPieces === 'function') ? getSortedAndFilteredPieces() : allPieces);
+      if (!pieces || pieces.length === 0) {
+        alert('No hay piezas para exportar.');
+        return;
+      }
+      if (typeof melacutBuildDespieceDxf !== 'function') {
+        alert('Módulo DXF no cargado.');
+        return;
+      }
+      const dxfContent = melacutBuildDespieceDxf(pieces);
+      if (window.sketchup && typeof window.sketchup.downloadDXF === 'function') {
+        window.sketchup.downloadDXF(dxfContent);
+        return;
+      }
+      const blob = new Blob([dxfContent], { type: 'application/dxf;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'despiece_melacut_' + new Date().toISOString().slice(0, 10) + '.dxf';
+      link.click();
+      URL.revokeObjectURL(link.href);
+    }
+
     function descargarDespieceCSV(customPieces) {
       const pieces = customPieces || ((typeof getSortedAndFilteredPieces === 'function') ? getSortedAndFilteredPieces() : allPieces);
       if (!pieces || pieces.length === 0) {
@@ -2964,6 +2992,7 @@
 
       // 1. Si está dentro de SketchUp mediante llamada nativa a Ruby
       if (window.sketchup && typeof window.sketchup.downloadCSV === 'function') {
+        flushDespieceToSketchUp();
         window.sketchup.downloadCSV(csvContent);
         const btn = document.getElementById('btn-download-csv-text');
         if (btn) {
@@ -3627,10 +3656,19 @@
       container.innerHTML = html;
     }
 
-    function savePieceToRuby(piece) {
+    function flushDespieceToSketchUp() {
+      if (window.sketchup && typeof window.sketchup.flushCantoData === 'function') {
+        window.sketchup.flushCantoData('');
+      }
+    }
+
+    function savePieceToRuby(piece, flushImmediately) {
       if (window.sketchup && window.sketchup.saveCantoData) {
         // Enviar solo datos de cantos, veta, ranura y nombre (no sobreescribir geometría 3D en SKP)
         window.sketchup.saveCantoData(JSON.stringify(piece));
+        if (flushImmediately) {
+          flushDespieceToSketchUp();
+        }
       }
     }
 
@@ -3751,7 +3789,7 @@
         sessionEdits[id].cantoA2 = piece.cantoA2;
       });
 
-      savePieceToRuby(piece);
+      savePieceToRuby(piece, true);
       renderTable();
       renderFilters();
       closePieceEditModal();
@@ -3910,6 +3948,7 @@
 
     /* Exportar ficha técnica compacta, uniforme y con cantos simples en texto puro (D o G) */
     function exportarPNG() {
+      flushDespieceToSketchUp();
       // Usar exactamente el orden y filtro visible en la tabla de despiece (ej. mayor a menor)
       const piezasAExportar = getSortedAndFilteredPieces();
 
@@ -4540,6 +4579,7 @@
     }
 
     function triggerOptimizationFromUI() {
+      flushDespieceToSketchUp();
       optState.isOptimized = true;
       switchMainTab('optimizacion');
       runOptimization();
@@ -5729,6 +5769,7 @@
        EXPORTACIÓN / IMPRESIÓN A4 PARA TALLER (1 PLANCHA POR HOJA)
        ========================================================== */
     function exportOrPrintA4ShopSheets() {
+      flushDespieceToSketchUp();
       const sol = optState.resultsByMaterial[optState.currentMaterial];
       const sheets = (sol && sol.sheets) ? sol.sheets : [];
       if (sheets.length === 0) {

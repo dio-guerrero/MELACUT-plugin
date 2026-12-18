@@ -1,4 +1,4 @@
-# Checklist de pruebas — MelaCut v1.2.0
+# Checklist de pruebas — MelaCut v1.2.1
 
 Ejecutar en SketchUp **2020 o superior** con la extensión instalada desde Plugins o RBZ.
 
@@ -59,6 +59,9 @@ Ejecutar en SketchUp **2020 o superior** con la extensión instalada desde Plugi
 
 - [ ] Abrir `dialog.html` en Chrome (demo): piezas demo solo fuera de SketchUp.
 - [ ] Cerrar todos los dialogs: observer de selección se limpia (sin lag al seleccionar).
+- [ ] Varios clics de canto en tabla despiece: un solo paso de Deshacer revierte el bloque.
+- [ ] **Mostrar todo** restaura piezas ocultas dentro de módulos anidados.
+- [ ] Multi-selección en asignador con piezas rotadas/escaladas: badge de medidas coherentes si son iguales en mm.
 
 ---
 

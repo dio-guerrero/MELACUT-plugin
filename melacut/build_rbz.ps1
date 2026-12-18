@@ -12,8 +12,8 @@ Copy-Item (Join-Path $pluginDir 'melacut.rb') $staging
 $melacutDest = Join-Path $staging 'melacut'
 New-Item -ItemType Directory -Path $melacutDest | Out-Null
 $include = @(
-    'main.rb', 'dialog.html', 'assigner_dialog.html', 'ranuras_dialog.html',
-    'INSTALACION_MANUAL.txt', 'icons'
+    'main.rb', 'ranura_geometry.rb', 'dialog.html', 'assigner_dialog.html', 'ranuras_dialog.html',
+    'INSTALACION_MANUAL.txt', 'icons', 'js', 'lib'
 )
 foreach ($item in $include) {
     $src = Join-Path $PSScriptRoot $item
@@ -25,7 +25,7 @@ foreach ($item in $include) {
 }
 $distDir = Join-Path $pluginDir 'dist'
 if (-not (Test-Path $distDir)) { New-Item -ItemType Directory -Path $distDir | Out-Null }
-$zipPath = Join-Path $distDir 'melacut_v1.2.0.rbz'
+$zipPath = Join-Path $distDir 'melacut_v1.2.1.rbz'
 $zipTemp = Join-Path $pluginDir '_melacut_pack.zip'
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 if (Test-Path $zipTemp) { Remove-Item $zipTemp -Force }

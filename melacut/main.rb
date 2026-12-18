@@ -7,6 +7,8 @@
 require 'sketchup.rb'
 require 'json'
 require 'set'
+require_relative 'lib/grouping'
+require_relative 'ranura_geometry'
 
 module DionicioGuerrero
   module MelaCut
@@ -23,6 +25,10 @@ module DionicioGuerrero
     @assigner_save_generation = 0
     @ranura_pending_json = nil
     @ranura_save_generation = 0
+    @canto_pending_pieces = {}
+    @canto_save_generation = 0
+    @settings_pending_json = nil
+    @settings_save_generation = 0
     @modified_entities_to_hide = []
     @modified_ranuras_to_hide = []
     @smart_modeling_enabled = true
@@ -462,6 +468,24 @@ module DionicioGuerrero
       list
     end
 
+    # Compara dimensiones de corte (largo × ancho × espesor) en mm, con escala de transformación aplicada
+    def self.pieces_same_cut_dimensions?(entities)
+      return true if entities.nil? || entities.length <= 1
+
+      reference = nil
+      entities.each do |e|
+        data = get_piece_data(e)
+        return false unless data
+        dims = [data['largo'].to_i, data['ancho'].to_i, data['espesor'].to_i]
+        if reference.nil?
+          reference = dims
+        elsif dims != reference
+          return false
+        end
+      end
+      true
+    end
+
     def self.plugin_dir
       File.dirname(__FILE__)
     end
@@ -489,13 +513,27 @@ module DionicioGuerrero
     def self.save_plugin_settings_from_js(json_str)
       return if json_str.nil? || json_str.to_s.strip.empty?
 
+      @settings_pending_json = json_str
+      @settings_save_generation = (@settings_save_generation || 0) + 1
+      generation = @settings_save_generation
+      UI.start_timer(0.5, false) do
+        next unless generation == @settings_save_generation
+        flush_plugin_settings_save
+      end
+    end
+
+    def self.flush_plugin_settings_save
+      json_str = @settings_pending_json
+      @settings_pending_json = nil
+      return if json_str.nil? || json_str.to_s.strip.empty?
+
       incoming = JSON.parse(json_str)
       settings = read_plugin_settings
       settings['materials_catalog'] = incoming['materials_catalog'] if incoming.key?('materials_catalog')
       settings['opt_config'] = incoming['opt_config'] if incoming.key?('opt_config')
       write_plugin_settings(settings)
     rescue => e
-      puts "[MelaCut] save_plugin_settings_from_js: #{e.message}"
+      puts "[MelaCut] flush_plugin_settings_save: #{e.message}"
     end
 
     def self.push_ui_settings
@@ -620,28 +658,7 @@ module DionicioGuerrero
         data = get_piece_data(e)
         next unless data
 
-        mat_code = data['materialCodigo'].to_s.upcase.strip
-        esp = data['espesor'].to_i
-        largo = data['largo'].to_i
-        ancho = data['ancho'].to_i
-        veta = data['veta'] ? 1 : 0
-
-        # Ranura: separar en filas distintas si una lleva ranura y la otra no
-        ranura_str = data['ranura'].to_s.strip
-        has_ranura = (!ranura_str.empty? && ranura_str != '-' && ranura_str.upcase != 'NO' && ranura_str.upcase != 'NINGUNA')
-        ranura_key = has_ranura ? ranura_str : 'SIN_RANURA'
-
-        # Cantos: agrupar si tienen los mismos cantos totales independientemente de L1/L2 o A1/A2
-        cL1 = (data['cantoL1'] && data['cantoL1'] != '-') ? data['cantoL1'].to_s.strip : '-'
-        cL2 = (data['cantoL2'] && data['cantoL2'] != '-') ? data['cantoL2'].to_s.strip : '-'
-        cA1 = (data['cantoA1'] && data['cantoA1'] != '-') ? data['cantoA1'].to_s.strip : '-'
-        cA2 = (data['cantoA2'] && data['cantoA2'] != '-') ? data['cantoA2'].to_s.strip : '-'
-
-        cantos_l = [cL1, cL2].sort.join(':')
-        cantos_a = [cA1, cA2].sort.join(':')
-
-        # Clave estricta de agrupación (sin nombre de componente)
-        key = "#{mat_code}|#{esp}|#{largo}x#{ancho}|veta:#{veta}|ran:#{ranura_key}|cantL:#{cantos_l}|cantA:#{cantos_a}"
+        key = Grouping.strict_key_from_piece_hash(data)
 
         if grouped_map[key]
           grouped_map[key]['cantidad'] += data['cantidad']
@@ -666,64 +683,96 @@ module DionicioGuerrero
       dialog_call_melacut('updatePieces', pieces)
     end
 
-    # Guardar cantos, dimensiones y propiedades en TODAS las entidades del grupo
+    def self.canto_save_queue_key(data)
+      ids = data['entity_ids'] || [data['id']]
+      ids.map(&:to_s).sort.join(',')
+    end
+
+    def self.apply_canto_data_to_entity(target_entity, data)
+      return unless target_entity && target_entity.valid?
+
+      dict = target_entity.attribute_dictionary(ATTR_DICT, true)
+      dict['canto_l1'] = data['cantoL1']
+      dict['canto_l2'] = data['cantoL2']
+      dict['canto_a1'] = data['cantoA1']
+      dict['canto_a2'] = data['cantoA2']
+      dict['veta']     = data['veta']
+      dict['ranura']   = data['ranura']
+      dict['ranura_tipo']  = data['ranuraTipo'].to_s if data.key?('ranuraTipo')
+      dict['ranura_lado']  = data['ranuraLado'].to_s if data.key?('ranuraLado')
+      dict['ranura_dist']  = data['ranuraDist'].to_i if data.key?('ranuraDist')
+      dict['ranura_esp']   = data['ranuraEsp'].to_i if data.key?('ranuraEsp')
+      dict['ranura_prof']  = data['ranuraProf'].to_i if data.key?('ranuraProf')
+      dict['ranura_texto'] = data['ranuraTexto'].to_s if data.key?('ranuraTexto')
+      dict['rotado']   = data['rotado']
+      dict['custom_nombre'] = data['nombre'].to_s if data['nombre']
+      if data.key?('materialCodigo') && !data['materialCodigo'].to_s.strip.empty?
+        dict['material_codigo'] = data['materialCodigo'].to_s.strip.upcase
+      end
+      target_entity.name = data['nombre'].to_s if data['nombre'] && !data['nombre'].to_s.empty? && target_entity.respond_to?(:name=)
+
+      return unless target_entity.respond_to?(:definition) && target_entity.definition
+
+      def_dict = target_entity.definition.attribute_dictionary(ATTR_DICT, true)
+      def_dict['canto_l1'] = data['cantoL1']
+      def_dict['canto_l2'] = data['cantoL2']
+      def_dict['canto_a1'] = data['cantoA1']
+      def_dict['canto_a2'] = data['cantoA2']
+      def_dict['veta']     = data['veta']
+      def_dict['ranura']   = data['ranura']
+      def_dict['ranura_tipo']  = data['ranuraTipo'].to_s if data.key?('ranuraTipo')
+      def_dict['ranura_lado']  = data['ranuraLado'].to_s if data.key?('ranuraLado')
+      def_dict['ranura_dist']  = data['ranuraDist'].to_i if data.key?('ranuraDist')
+      def_dict['ranura_esp']   = data['ranuraEsp'].to_i if data.key?('ranuraEsp')
+      def_dict['ranura_prof']  = data['ranuraProf'].to_i if data.key?('ranuraProf')
+      def_dict['ranura_texto'] = data['ranuraTexto'].to_s if data.key?('ranuraTexto')
+      def_dict['rotado']   = data['rotado']
+      def_dict['custom_nombre'] = data['nombre'].to_s if data['nombre']
+      if data.key?('materialCodigo') && !data['materialCodigo'].to_s.strip.empty?
+        def_dict['material_codigo'] = data['materialCodigo'].to_s.strip.upcase
+      end
+      target_entity.definition.name = data['nombre'].to_s if data['nombre'] && !data['nombre'].to_s.empty?
+    end
+
+    # Guardar cantos, dimensiones y propiedades en TODAS las entidades del grupo (con debounce)
     def self.save_canto_data(piece_json)
+      return if piece_json.nil? || piece_json.to_s.strip.empty?
+
       data = JSON.parse(piece_json)
+      @canto_pending_pieces ||= {}
+      @canto_pending_pieces[canto_save_queue_key(data)] = data
+      @canto_save_generation = (@canto_save_generation || 0) + 1
+      generation = @canto_save_generation
+      UI.start_timer(0.3, false) do
+        next unless generation == @canto_save_generation
+        flush_canto_data_save
+      end
+    rescue => e
+      puts "[MelaCut save_canto_data] #{e.message}"
+    end
+
+    def self.flush_canto_data_save
+      pending = @canto_pending_pieces
+      @canto_pending_pieces = {}
+      return if pending.nil? || pending.empty?
+
       model = Sketchup.active_model
-      target_ids = data['entity_ids'] || [data['id']]
+      return unless model && model.valid?
 
       model.start_operation('MelaCut: Guardar Despiece', true)
-      target_ids.each do |raw_id|
-        target_entity = model.find_entity_by_persistent_id(raw_id.to_i)
-        next unless target_entity && target_entity.valid?
-
-        dict = target_entity.attribute_dictionary(ATTR_DICT, true)
-        dict['canto_l1'] = data['cantoL1']
-        dict['canto_l2'] = data['cantoL2']
-        dict['canto_a1'] = data['cantoA1']
-        dict['canto_a2'] = data['cantoA2']
-        dict['veta']     = data['veta']
-        dict['ranura']   = data['ranura']
-        dict['ranura_tipo']  = data['ranuraTipo'].to_s if data.key?('ranuraTipo')
-        dict['ranura_lado']  = data['ranuraLado'].to_s if data.key?('ranuraLado')
-        dict['ranura_dist']  = data['ranuraDist'].to_i if data.key?('ranuraDist')
-        dict['ranura_esp']   = data['ranuraEsp'].to_i if data.key?('ranuraEsp')
-        dict['ranura_prof']  = data['ranuraProf'].to_i if data.key?('ranuraProf')
-        dict['ranura_texto'] = data['ranuraTexto'].to_s if data.key?('ranuraTexto')
-        dict['rotado']   = data['rotado']
-        dict['custom_nombre'] = data['nombre'].to_s if data['nombre']
-        if data.key?('materialCodigo') && !data['materialCodigo'].to_s.strip.empty?
-          dict['material_codigo'] = data['materialCodigo'].to_s.strip.upcase
-        end
-        target_entity.name = data['nombre'].to_s if data['nombre'] && !data['nombre'].to_s.empty? && target_entity.respond_to?(:name=)
-
-        if target_entity.respond_to?(:definition)
-          def_dict = target_entity.definition.attribute_dictionary(ATTR_DICT, true)
-          def_dict['canto_l1'] = data['cantoL1']
-          def_dict['canto_l2'] = data['cantoL2']
-          def_dict['canto_a1'] = data['cantoA1']
-          def_dict['canto_a2'] = data['cantoA2']
-          def_dict['veta']     = data['veta']
-          def_dict['ranura']   = data['ranura']
-          def_dict['ranura_tipo']  = data['ranuraTipo'].to_s if data.key?('ranuraTipo')
-          def_dict['ranura_lado']  = data['ranuraLado'].to_s if data.key?('ranuraLado')
-          def_dict['ranura_dist']  = data['ranuraDist'].to_i if data.key?('ranuraDist')
-          def_dict['ranura_esp']   = data['ranuraEsp'].to_i if data.key?('ranuraEsp')
-          def_dict['ranura_prof']  = data['ranuraProf'].to_i if data.key?('ranuraProf')
-          def_dict['ranura_texto'] = data['ranuraTexto'].to_s if data.key?('ranuraTexto')
-          def_dict['rotado']   = data['rotado']
-          def_dict['custom_nombre'] = data['nombre'].to_s if data['nombre']
-          if data.key?('materialCodigo') && !data['materialCodigo'].to_s.strip.empty?
-            def_dict['material_codigo'] = data['materialCodigo'].to_s.strip.upcase
-          end
-          target_entity.definition.name = data['nombre'].to_s if data['nombre'] && !data['nombre'].to_s.empty?
+      pending.each_value do |data|
+        target_ids = data['entity_ids'] || [data['id']]
+        target_ids.each do |raw_id|
+          target_entity = model.find_entity_by_persistent_id(raw_id.to_i)
+          apply_canto_data_to_entity(target_entity, data)
         end
       end
       model.commit_operation
 
-      # Sincronizar el asignador o ranuras si estan abiertos
       inspect_assigner_selection if @assigner_dialog && @assigner_dialog.visible?
       inspect_ranuras_selection if @ranuras_dialog && @ranuras_dialog.visible?
+    rescue => e
+      puts "[MelaCut flush_canto_data_save] #{e.message}"
     end
 
     def self.ensure_observer
@@ -776,7 +825,7 @@ module DionicioGuerrero
       html_path = File.join(File.dirname(__FILE__), 'dialog.html')
 
       @dialog = UI::HtmlDialog.new({
-        :dialog_title    => 'MelaCut v1.2.0',
+        :dialog_title    => "MelaCut v#{EXTENSION_VERSION}",
         :preferences_key => nil,
         :scrollable      => true,
         :resizable       => true,
@@ -817,6 +866,10 @@ module DionicioGuerrero
         save_canto_data(piece_json)
       end
 
+      @dialog.add_action_callback('flushCantoData') do |action_context, *args|
+        flush_canto_data_save
+      end
+
       @dialog.add_action_callback('toggleLock') do |action_context, locked_val|
         @despiece_locked = (locked_val.to_s == 'true')
       end
@@ -827,6 +880,15 @@ module DionicioGuerrero
           save_path += '.csv' unless save_path.downcase.end_with?('.csv')
           File.open(save_path, 'w:utf-8') { |f| f.write(csv_data) }
           UI.messagebox("Despiece guardado exitosamente en:\n#{save_path}")
+        end
+      end
+
+      @dialog.add_action_callback('downloadDXF') do |action_context, dxf_data|
+        save_path = UI.savepanel('Guardar Despiece DXF - MelaCut', nil, "despiece_melacut_#{Time.now.strftime('%Y%m%d')}.dxf")
+        if save_path && !save_path.empty?
+          save_path += '.dxf' unless save_path.downcase.end_with?('.dxf')
+          File.open(save_path, 'w:utf-8') { |f| f.write(dxf_data) }
+          UI.messagebox("DXF guardado en:\n#{save_path}")
         end
       end
 
@@ -873,6 +935,8 @@ module DionicioGuerrero
       end
 
       @dialog.set_on_closed do
+        flush_canto_data_save
+        flush_plugin_settings_save
         @dialog = nil
         @has_loaded_pieces = false
         unhide_all_components
@@ -1016,11 +1080,7 @@ module DionicioGuerrero
         data = get_piece_data(ents.first)
         data['selected_count'] = ents.length
         data['selected_ids'] = ents.map { |e| e.persistent_id.to_s }
-        data['same_dims'] = ents.all? { |e|
-          (e.bounds.width - ents.first.bounds.width).abs < 0.02 &&
-          (e.bounds.height - ents.first.bounds.height).abs < 0.02 &&
-          (e.bounds.depth - ents.first.bounds.depth).abs < 0.02
-        }
+        data['same_dims'] = pieces_same_cut_dimensions?(ents)
         if ents.length > 1
           # Comparar nombres de todos los componentes seleccionados
           names = ents.map { |e|
@@ -1366,34 +1426,6 @@ module DionicioGuerrero
       end
     end
 
-    def self.hide_component_by_id(raw_ids = nil)
-      model = Sketchup.active_model
-      ents = []
-      if raw_ids.is_a?(Array)
-        raw_ids.each do |rid|
-          e = model.find_entity_by_persistent_id(rid.to_i)
-          ents << e if e && e.valid?
-        end
-      elsif raw_ids && !raw_ids.to_s.empty?
-        e = model.find_entity_by_persistent_id(raw_ids.to_i)
-        ents << e if e && e.valid?
-      elsif @last_assigner_entities && @last_assigner_entities.any?
-        ents = @last_assigner_entities.select(&:valid?)
-      elsif @last_assigner_entity && @last_assigner_entity.valid?
-        ents = [@last_assigner_entity]
-      elsif model.selection.count > 0
-        ents = model.selection.to_a
-      end
-
-      if ents.any?
-        model.start_operation('MelaCut Ocultar', true)
-        ents.each { |e| e.hidden = true if e.respond_to?(:hidden=) }
-        model.commit_operation
-        inspect_assigner_selection
-        inspect_selection(nil, true) if @dialog && @dialog.visible?
-      end
-    end
-
     def self.hide_selected_components
       model = Sketchup.active_model
       if model.selection.empty?
@@ -1409,16 +1441,32 @@ module DionicioGuerrero
       inspect_selection if @dialog && @dialog.visible?
     end
 
+    def self.unhide_entities_recursive(entities)
+      return unless entities
+
+      entities.each do |e|
+        next unless e.valid?
+        e.hidden = false if e.respond_to?(:hidden=)
+        if e.is_a?(Sketchup::Group)
+          unhide_entities_recursive(e.entities)
+        elsif e.is_a?(Sketchup::ComponentInstance) && e.definition
+          unhide_entities_recursive(e.definition.entities)
+        end
+      rescue
+        next
+      end
+    end
+
     def self.unhide_all_components
       model = Sketchup.active_model
+      return unless model && model.valid?
+
       model.start_operation('MelaCut Mostrar Todo', true)
-      model.active_entities.each do |e|
-        e.hidden = false if e.respond_to?(:hidden=)
-      end
+      unhide_entities_recursive(model.entities)
       model.definitions.each do |defn|
-        defn.entities.each do |e|
-          e.hidden = false if e.respond_to?(:hidden=)
-        end
+        next unless defn && defn.valid?
+        next if defn.respond_to?(:image?) && defn.image?
+        unhide_entities_recursive(defn.entities)
       end
       model.commit_operation
       inspect_assigner_selection
@@ -1439,7 +1487,7 @@ module DionicioGuerrero
       cmd_main = UI::Command.new('MelaCut') {
         show_dialog
       }
-      cmd_main.tooltip = 'MelaCut v1.2.0 - Inspector de Despiece'
+      cmd_main.tooltip = "MelaCut v#{EXTENSION_VERSION} - Inspector de Despiece"
       cmd_main.status_bar_text = 'Inspector de despiece y asignacion de cantos de melamina'
       if File.exist?(svg_main)
         cmd_main.small_icon = svg_main
@@ -1496,7 +1544,18 @@ module DionicioGuerrero
         cmd_hide.large_icon = svg_hide
       end
 
-      # 6. Mostrar Todo
+      # 6. Guías 3D de ranura (líneas de construcción)
+      cmd_ranura_guide = UI::Command.new('Guías de ranura 3D') {
+        RanuraGeometry.update_selection_guides
+      }
+      cmd_ranura_guide.tooltip = 'Dibujar guías de ranura en la selección'
+      cmd_ranura_guide.status_bar_text = 'Líneas de construcción según metadatos MelaCut (no modifica sólidos)'
+      if File.exist?(svg_ranuras)
+        cmd_ranura_guide.small_icon = svg_ranuras
+        cmd_ranura_guide.large_icon = svg_ranuras
+      end
+
+      # 7. Mostrar Todo
       cmd_unhide = UI::Command.new('Mostrar Todo') {
         unhide_all_components
       }
@@ -1513,6 +1572,7 @@ module DionicioGuerrero
       toolbar.add_item(cmd_assigner)
       toolbar.add_item(cmd_ranuras)
       toolbar.add_item(cmd_smart)
+      toolbar.add_item(cmd_ranura_guide)
       toolbar.add_item(cmd_hide)
       toolbar.add_item(cmd_unhide)
       toolbar.restore
@@ -1524,6 +1584,7 @@ module DionicioGuerrero
         sub.add_item(cmd_main)
         sub.add_item(cmd_assigner)
         sub.add_item(cmd_ranuras)
+        sub.add_item(cmd_ranura_guide)
         sub.add_separator
         sub.add_item(cmd_smart)
         sub.add_separator

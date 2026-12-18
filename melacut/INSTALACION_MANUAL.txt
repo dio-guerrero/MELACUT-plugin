@@ -1,5 +1,5 @@
 ================================================================================
-MelaCut v1.2.0 - GUIA DE INSTALACION MANUAL
+MelaCut v1.2.1 - GUIA DE INSTALACION MANUAL
 ================================================================================
 Autor: Dionicio Guerrero
 Compatibilidad: Trimble SketchUp 2020 a 2025+ (Windows y macOS)

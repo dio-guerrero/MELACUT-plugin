@@ -25,17 +25,17 @@ jobs:
       - name: Verify RBZ
         shell: pwsh
         run: |
-          if (-not (Test-Path dist/melacut_v1.2.0.rbz)) { throw 'dist/melacut_v1.2.0.rbz not found' }
+          if (-not (Test-Path dist/melacut_v1.2.1.rbz)) { throw 'dist/melacut_v1.2.1.rbz not found' }
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: melacut-rbz
-          path: dist/melacut_v1.2.0.rbz
+          path: dist/melacut_v1.2.1.rbz
 
       - name: Attach to GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/melacut_v1.2.0.rbz
+          files: dist/melacut_v1.2.1.rbz
           generate_release_notes: true
