@@ -4,22 +4,25 @@ Extensión para **Trimble SketchUp** (2020–2025+) orientada al taller de melam
 
 **Autor:** Dionicio Guerrero · **Versión:** 1.2.0
 
+Repositorio: [github.com/dio-guerrero/MELACUT-plugin](https://github.com/dio-guerrero/MELACUT-plugin)
+
 <p align="center">
-  <a href="dist/melacut_v1.2.0.rbz">
+  <a href="https://github.com/dio-guerrero/MELACUT-plugin/releases/latest/download/melacut_v1.2.0.rbz">
     <img src="https://img.shields.io/badge/Descargar-RBZ_v1.2.0-0F5B8A?style=for-the-badge" alt="Descargar MelaCut v1.2.0 RBZ" />
   </a>
 </p>
 
 <p align="center">
-  <a href="dist/melacut_v1.2.0.rbz">Descargar <code>melacut_v1.2.0.rbz</code></a>
+  <a href="https://github.com/dio-guerrero/MELACUT-plugin/releases/latest/download/melacut_v1.2.0.rbz">Descargar <code>melacut_v1.2.0.rbz</code> (Release)</a>
+  ·
+  <a href="https://github.com/dio-guerrero/MELACUT-plugin/raw/main/dist/melacut_v1.2.0.rbz">Descarga directa (rama <code>main</code>)</a>
   ·
   <a href="#instalación">Instalación</a>
   ·
   <a href="docs/AUDITORIA_MELACUT.md">Documentación técnica</a>
 </p>
 
-> **Releases (recomendado):** al crear el tag `v1.2.0`, el workflow [Build RBZ](.github/workflows/build-rbz.yml) adjunta el `.rbz` al release. Enlaza el badge a:
-> `https://github.com/TU_USUARIO/melacut/releases/latest/download/melacut_v1.2.0.rbz`
+Al publicar el tag `v1.2.0`, el workflow [Build RBZ](.github/workflows/build-rbz.yml) adjunta el `.rbz` al release. Hasta entonces usa la descarga directa desde `main`.
 
 ## Características
 
@@ -39,7 +42,7 @@ Extensión para **Trimble SketchUp** (2020–2025+) orientada al taller de melam
 
 ### Opción A — Archivo RBZ (recomendada)
 
-1. Descarga [`dist/melacut_v1.2.0.rbz`](dist/melacut_v1.2.0.rbz).
+1. Descarga el RBZ desde el [último release](https://github.com/dio-guerrero/MELACUT-plugin/releases/latest/download/melacut_v1.2.0.rbz) o [`dist/melacut_v1.2.0.rbz`](dist/melacut_v1.2.0.rbz) en el repositorio.
 2. Abre SketchUp → **Ventana** → **Administrador de extensiones** (o *Extension Manager*).
 3. **Instalar extensión…** → selecciona el `.rbz`.
 4. Reinicia SketchUp si te lo pide.
