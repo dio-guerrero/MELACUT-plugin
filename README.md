@@ -18,7 +18,7 @@ Extensión para **Trimble SketchUp** (2020–2025+) orientada al taller de melam
   <a href="docs/AUDITORIA_MELACUT.md">Documentación técnica</a>
 </p>
 
-> Tras publicar en GitHub, puedes enlazar el botón a la URL *raw* o a un **Release**:
+> **Releases (recomendado):** al crear el tag `v1.2.0`, el workflow [Build RBZ](.github/workflows/build-rbz.yml) adjunta el `.rbz` al release. Enlaza el badge a:
 > `https://github.com/TU_USUARIO/melacut/releases/latest/download/melacut_v1.2.0.rbz`
 
 ## Características
